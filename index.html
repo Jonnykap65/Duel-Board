@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050913">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Duel Board">
+  <link rel="icon" href="assets/app-icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <title>Duel Board - Yu-Gi-Oh! Tools</title>
   <style>
     :root {
@@ -784,7 +790,7 @@
             <div class="divider"></div>
             <button id="seedBtn" type="button">Load Sample Deck</button>
             <label class="button-link" for="importFile">Import JSON / YDK</label>
-            <input id="importFile" name="deck-import" type="file" accept="application/json,.json,.ydk" hidden>
+            <input id="importFile" name="deck-import" type="file" hidden>
             <div class="tiny">YDK imports create a new deck from passcodes and resolve card names when online lookup is available.</div>
             <div class="status" id="deckStatus" aria-live="polite"></div>
           </div>
@@ -1430,31 +1436,39 @@
       });
     }
 
-    function importData(event) {
+    async function importData(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          if (file.name.toLowerCase().endsWith(".ydk")) {
-            importYdkDeck(reader.result, file.name);
-            return;
-          }
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.decks)) throw new Error("Invalid data");
-          state.decks = parsed.decks || [];
-          state.notes = parsed.notes || [];
-          state.watch = parsed.watch || [];
-          selectedDeckId = state.decks[0]?.id || null;
-          currentHand = [];
-          persist("Data imported.");
-          render();
-        } catch {
-          persist("Import failed.");
+      const input = event.target;
+      els.deckStatus.textContent = "Reading " + file.name + "…";
+      try {
+        const text = (await file.text()).trim().replace(/\r\n?/g, "\n");
+        if (!text.startsWith("{") && (/\.ydk$/i.test(file.name) || /^(?:#main|#extra|!side)\s*$/im.test(text))) {
+          importYdkDeck(text, file.name.replace(/\.ydk\.txt$/i, ".ydk"));
+          return;
         }
-      };
-      reader.readAsText(file);
-      event.target.value = "";
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed?.decks) ||
+            !parsed.decks.every(deck => Array.isArray(deck?.cards)) ||
+            !Array.isArray(parsed.notes ?? []) || !Array.isArray(parsed.watch ?? [])) {
+          throw new Error("Invalid backup");
+        }
+        state.decks = parsed.decks;
+        state.notes = parsed.notes ?? [];
+        state.watch = parsed.watch ?? [];
+        selectedDeckId = state.decks[0]?.id || null;
+        currentHand = [];
+        persist("Data imported.");
+        render();
+      } catch (error) {
+        els.deckStatus.textContent = error.name === "QuotaExceededError"
+          ? "Browser storage is full. Free up space and retry."
+          : error instanceof DOMException
+            ? "Could not read the file. Download it to this device and try again."
+            : "Choose a YDK deck with card IDs or a Duel Board JSON backup.";
+      } finally {
+        input.value = "";
+      }
     }
 
     function importYdkDeck(text, fileName) {
@@ -1465,7 +1479,7 @@
       };
       let zone = "Main";
       text.split(/\r?\n/).forEach((rawLine) => {
-        const line = rawLine.trim();
+        const line = rawLine.trim().toLowerCase();
         if (!line || line.startsWith("#created by")) return;
         if (line === "#main") {
           zone = "Main";
@@ -1607,6 +1621,14 @@
     }
 
     render();
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("service-worker.js").catch(() => {
+          // The dashboard still works online if offline caching is unavailable.
+        });
+      });
+    }
   </script>
 </body>
 </html>

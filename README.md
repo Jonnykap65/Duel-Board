@@ -12,6 +12,28 @@ Copyright notices referenced by official Yu-Gi-Oh! sources include ©1996 Kazuki
 
 This wraps `index.html` as a Windows desktop app.
 
+## Build and use on iPhone
+
+Create the mobile web package:
+
+```powershell
+npm run build:web
+```
+
+The output is written to `dist\web` and includes:
+
+- `index.html`: the installable web-app entry point.
+- `Duel-Board-iPhone.html`: a single-file copy with the background embedded, suitable for copying through iCloud Drive or OneDrive.
+- `manifest.webmanifest` and `service-worker.js`: installation and offline support when the folder is served over HTTPS or a local web server.
+
+### Reliable iPhone setup
+
+Upload the contents of `dist\web` to any static HTTPS host, open `index.html` in Safari, tap **Share**, then **Add to Home Screen**. After the first successful load, the app shell works offline. YDK name resolution still needs internet access for cards that are not cached.
+
+### iCloud Drive or OneDrive
+
+Copy `Duel-Board-iPhone.html` to iCloud Drive or OneDrive and open it on the phone. This can work in browsers or file apps that allow local HTML and JavaScript, but iOS and cloud-drive preview screens may show the file as a document or disable scripts. If that happens, use the HTTPS setup above; an iCloud/OneDrive share link is file storage, not web hosting.
+
 ## Run locally
 
 ```powershell
