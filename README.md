@@ -24,11 +24,11 @@ The output is written to `dist\web` and includes:
 
 - `index.html`: the installable web-app entry point.
 - `Duel-Board-iPhone.html`: a single-file copy with the background embedded, suitable for copying through iCloud Drive or OneDrive.
-- `manifest.webmanifest` and `service-worker.js`: installation and offline support when the folder is served over HTTPS or a local web server.
+- `manifest.webmanifest` and `service-worker.js`: installation and asset caching when the folder is served over HTTPS or a local web server.
 
 ### Reliable iPhone setup
 
-Upload the contents of `dist\web` to any static HTTPS host, open `index.html` in Safari, tap **Share**, then **Add to Home Screen**. After the first successful load, the app shell works offline. YDK name resolution still needs internet access for cards that are not cached.
+Upload the contents of `dist\web` to any static HTTPS host, open `index.html` in Safari, tap **Share**, then **Add to Home Screen**. The installed app needs a connection to launch. YDK name resolution still needs internet access for cards that are not cached.
 
 ### iCloud Drive or OneDrive
 

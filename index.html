@@ -755,25 +755,85 @@
       html { scroll-behavior: auto; }
       button, .button-link { transition: none; }
     }
+    #deckWorkspace[hidden], #lifePointsView[hidden], #nextDuel[hidden] { display: none; }
+
+    .life-points {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .lp-toolbar, .lp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .lp-players {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 12px;
+    }
+
+    .lp-player { min-width: 0; }
+
+    .lp-total {
+      font-size: clamp(2rem, 7vw, 4rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      color: var(--cyan);
+      line-height: 1.1;
+    }
+
+    .lp-player:nth-child(2) .lp-total { color: var(--gold); }
+
+    .life-points button { min-height: 44px; }
+    .life-points button:disabled { opacity: 0.45; cursor: default; }
+
+    .lp-custom, .lp-keypad, .lp-apply {
+      display: grid;
+      gap: 6px;
+    }
+
+    .lp-custom label { color: var(--muted); }
+
+    .lp-custom input {
+      min-width: 0;
+      min-height: 48px;
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .lp-keypad { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lp-apply { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lp-keypad button { font-size: 1.1rem; }
+    .lp-apply button { padding-inline: 8px; }
+
+    @media (max-width: 700px) {
+      #lifePointsToggle { grid-column: 1 / -1; }
+    }
+
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#workspace">Skip to Deck Workspace</a>
+  <a class="skip-link" id="skipWorkspace" href="#deckWorkspace">Skip to Deck Workspace</a>
   <main class="app" id="workspace">
     <header class="topbar">
       <div class="brand">
         <h1>Duel Board</h1>
         <p>Deck tracking, opening-hand math, matchup notes, and tools in one Yu-Gi-Oh! application.</p>
       </div>
-      <nav class="source-strip" aria-label="Official database links">
+      <nav class="source-strip" aria-label="Duel tools and official database links">
         <a class="button-link" href="https://www.db.yugioh-card.com/yugiohdb/?request_locale=en" target="_blank" rel="noreferrer">Official DB</a>
         <a class="button-link" href="https://www.db.yugioh-card.com/yugiohdb/card_search.action?wname=CardSearch&request_locale=en" target="_blank" rel="noreferrer">Card Search</a>
         <a class="button-link" href="https://www.db.yugioh-card.com/yugiohdb/deck_search.action?request_locale=en" target="_blank" rel="noreferrer">Deck Search</a>
         <a class="button-link" href="https://www.db.yugioh-card.com/yugiohdb/forbidden_limited.action?request_locale=en" target="_blank" rel="noreferrer">F/L List</a>
+        <button class="primary" id="lifePointsToggle" type="button" aria-controls="lifePointsView" aria-expanded="false">Life Points</button>
       </nav>
     </header>
 
-    <section class="layout">
+    <section class="layout" id="deckWorkspace" tabindex="-1">
       <aside class="stack left-col" aria-label="Deck management and reference">
         <section class="panel">
           <div class="panel-header">
@@ -949,6 +1009,69 @@
 
       </aside>
     </section>
+    <section class="panel life-points" id="lifePointsView" aria-labelledby="lifePointsTitle" hidden>
+      <div class="panel-header">
+        <h2 id="lifePointsTitle" tabindex="-1">Life Points</h2>
+        <span class="pill" id="duelNumber"></span>
+      </div>
+      <div class="panel-body stack">
+        <div class="lp-toolbar">
+          <label for="duelFormat">Format</label>
+          <select id="duelFormat">
+            <option value="single">Single duel</option>
+            <option value="match">Best of three</option>
+          </select>
+        </div>
+        <p id="duelStatus" class="muted" role="status"></p>
+        <div class="lp-players" id="lpPlayers"></div>
+        <div class="lp-toolbar">
+          <button type="button" id="recordDraw">Record Draw</button>
+          <button type="button" id="undoDuelAction">Undo</button>
+          <button type="button" class="primary" id="nextDuel">Next Duel</button>
+          <button type="button" id="resetDuel">Reset</button>
+        </div>
+      </div>
+    </section>
+    <template id="lpPlayerTemplate">
+      <section class="panel lp-player">
+        <div class="panel-body stack">
+          <h3></h3>
+          <output class="lp-total"></output>
+          <div class="lp-actions">
+            <button type="button" data-change="-1000">−1,000</button>
+            <button type="button" data-change="-500">−500</button>
+            <button type="button" data-change="500">+500</button>
+            <button type="button" data-change="1000">+1,000</button>
+          </div>
+          <form class="lp-custom">
+            <label>Adjustment amount</label>
+            <input type="text" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="0" autocomplete="off" required>
+            <div class="lp-keypad" role="group" aria-label="Number keypad">
+              <button type="button" data-digit="7">7</button>
+              <button type="button" data-digit="8">8</button>
+              <button type="button" data-digit="9">9</button>
+              <button type="button" data-digit="4">4</button>
+              <button type="button" data-digit="5">5</button>
+              <button type="button" data-digit="6">6</button>
+              <button type="button" data-digit="1">1</button>
+              <button type="button" data-digit="2">2</button>
+              <button type="button" data-digit="3">3</button>
+              <button type="button" data-clear>Clear</button>
+              <button type="button" data-digit="0">0</button>
+              <button type="button" data-backspace aria-label="Delete last digit">⌫</button>
+            </div>
+            <div class="lp-apply">
+              <button type="submit" value="-1">− Subtract</button>
+              <button class="primary" type="submit" value="1">+ Add</button>
+            </div>
+          </form>
+          <div class="lp-actions">
+            <button type="button" data-half>Halve LP</button>
+            <button type="button" data-win>Record Win</button>
+          </div>
+        </div>
+      </section>
+    </template>
   </main>
 
   <script>
@@ -1629,6 +1752,140 @@
         });
       });
     }
+  </script>
+  <script>
+    (() => {
+      const get = (id) => document.getElementById(id);
+      const toggle = get("lifePointsToggle");
+      const view = get("lifePointsView");
+      const workspace = get("deckWorkspace");
+      const format = get("duelFormat");
+      const undo = get("undoDuelAction");
+      const next = get("nextDuel");
+      const draw = get("recordDraw");
+      const reset = get("resetDuel");
+      const names = ["Player 1", "Player 2"];
+      const initial = () => ({ points: [8000, 8000], results: [], ended: false });
+      let duel = initial();
+      const history = [];
+
+      toggle.addEventListener("click", () => {
+        const opening = view.hidden;
+        view.hidden = !opening;
+        workspace.hidden = opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+        toggle.textContent = opening ? "Deck Workspace" : "Life Points";
+        const skip = get("skipWorkspace");
+        skip.href = opening ? "#lifePointsTitle" : "#deckWorkspace";
+        skip.textContent = opening ? "Skip to Life Points" : "Skip to Deck Workspace";
+        (opening ? get("lifePointsTitle") : toggle).focus();
+      });
+
+      const players = names.map((name, index) => {
+        const player = get("lpPlayerTemplate").content.firstElementChild.cloneNode(true);
+        const title = player.querySelector("h3");
+        const total = player.querySelector("output");
+        const form = player.querySelector("form");
+        const amount = form.querySelector("input");
+        title.textContent = name;
+        title.id = `lpPlayer${index}`;
+        player.setAttribute("aria-labelledby", title.id);
+        total.setAttribute("aria-label", `${name} life points`);
+        amount.id = `lpAmount${index}`;
+        amount.setAttribute("aria-label", `${name} adjustment amount`);
+        form.querySelector("label").htmlFor = amount.id;
+        form.querySelectorAll("[data-digit]").forEach((key) => {
+          key.addEventListener("click", () => {
+            if (amount.value.length < amount.maxLength) amount.value += key.dataset.digit;
+          });
+        });
+        form.querySelector("[data-clear]").addEventListener("click", () => { amount.value = ""; });
+        form.querySelector("[data-backspace]").addEventListener("click", () => {
+          amount.value = amount.value.slice(0, -1);
+        });
+        player.querySelectorAll("[data-change]").forEach((button) => {
+          button.addEventListener("click", () => setPoints(index, duel.points[index] + Number(button.dataset.change)));
+        });
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          setPoints(index, duel.points[index] + Number(amount.value) * Number(event.submitter?.value ?? -1));
+          amount.value = "";
+        });
+        player.querySelector("[data-half]").addEventListener("click", () => setPoints(index, Math.ceil(duel.points[index] / 2)));
+        player.querySelector("[data-win]").addEventListener("click", () => update({
+          ...duel,
+          ended: true,
+          results: [...duel.results, index]
+        }));
+        get("lpPlayers").append(player);
+        return { total, controls: player.querySelectorAll("button, input") };
+      });
+
+      function setPoints(index, value) {
+        const points = [...duel.points];
+        points[index] = Math.max(0, value);
+        if (points[index] === duel.points[index]) return;
+        const ended = points[index] === 0;
+        update({ points, ended, results: ended ? [...duel.results, 1 - index] : duel.results });
+      }
+
+      function update(state) {
+        history.push(duel);
+        duel = state;
+        render();
+      }
+
+      function render() {
+        const match = format.value === "match";
+        const wins = names.map((_, index) => duel.results.filter((result) => result === index).length);
+        const complete = duel.ended && (wins.includes(2) || duel.results.length === 3);
+        const number = duel.results.length + Number(!duel.ended);
+        const result = duel.results.at(-1);
+        const duelResult = result === null ? "Duel drawn." : `${names[result]} wins the duel.`;
+        const matchResult = wins[0] === wins[1] ? "Match drawn." : `${names[wins[0] > wins[1] ? 0 : 1]} wins the match.`;
+        get("duelNumber").textContent = match ? `Duel ${number} of 3` : "Single duel";
+        get("duelStatus").textContent = [
+          match ? `Score: ${wins[0]}–${wins[1]} (Player 1–Player 2).` : "",
+          duel.ended ? duelResult : "",
+          match && complete ? matchResult : ""
+        ].filter(Boolean).join(" ");
+        players.forEach(({ total, controls }, index) => {
+          total.value = duel.points[index].toLocaleString();
+          controls.forEach((control) => { control.disabled = duel.ended; });
+        });
+        format.disabled = history.length > 0;
+        undo.disabled = !history.length;
+        reset.disabled = !history.length;
+        next.hidden = !match;
+        next.disabled = !duel.ended || complete;
+        draw.disabled = duel.ended;
+        reset.textContent = match ? "Reset Match" : "Reset Duel";
+      }
+
+      draw.addEventListener("click", () => update({ ...duel, ended: true, results: [...duel.results, null] }));
+      function clearAmounts() {
+        get("lpPlayers").querySelectorAll("form").forEach((form) => form.reset());
+      }
+
+      next.addEventListener("click", () => {
+        clearAmounts();
+        update({ ...initial(), results: duel.results });
+      });
+      undo.addEventListener("click", () => {
+        duel = history.pop();
+        render();
+      });
+      reset.addEventListener("click", () => {
+        if (!window.confirm(format.value === "match" ? "Reset the match and clear its score?" : "Reset both players to 8,000 LP?")) return;
+        duel = initial();
+        history.length = 0;
+        clearAmounts();
+        render();
+        format.focus();
+      });
+      format.addEventListener("change", render);
+      render();
+    })();
   </script>
 </body>
 </html>
