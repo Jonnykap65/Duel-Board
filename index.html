@@ -136,7 +136,10 @@
     .app {
       width: min(1440px, calc(100vw - 32px));
       margin: 0 auto;
-      padding: 18px 0 34px;
+      padding: calc(18px + env(safe-area-inset-top))
+        env(safe-area-inset-right)
+        calc(34px + env(safe-area-inset-bottom))
+        env(safe-area-inset-left);
     }
 
     .topbar {
@@ -680,7 +683,10 @@
       .app {
         width: 100%;
         max-width: 100vw;
-        padding: 14px 10px calc(28px + env(safe-area-inset-bottom));
+        padding: calc(14px + env(safe-area-inset-top))
+          calc(10px + env(safe-area-inset-right))
+          calc(28px + env(safe-area-inset-bottom))
+          calc(10px + env(safe-area-inset-left));
       }
 
       .topbar, .layout, .grid-2, .grid-3 {
@@ -775,6 +781,8 @@
     }
 
     .lp-player { min-width: 0; }
+    .lp-player-score h3 { margin: 0 0 4px; }
+    #lpBack, #duelStatus:empty { display: none; }
 
     .lp-total {
       font-size: clamp(2rem, 7vw, 4rem);
@@ -812,6 +820,116 @@
 
     @media (max-width: 700px) {
       #lifePointsToggle { grid-column: 1 / -1; }
+    }
+
+    @media (orientation: portrait) and (max-width: 600px),
+           (orientation: landscape) and (min-width: 580px) and (max-width: 1050px) and (max-height: 500px) {
+      .app:has(#lifePointsView:not([hidden])) {
+        padding-top: calc(4px + env(safe-area-inset-top));
+        padding-bottom: calc(4px + env(safe-area-inset-bottom));
+      }
+
+      .app:has(#lifePointsView:not([hidden])) .topbar { display: none; }
+      #lpBack { display: inline-flex; }
+
+      .life-points:not([hidden]) {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+
+      .life-points > .panel-header { padding: 3px 8px; }
+      .life-points .panel-body { padding: 5px; gap: 4px; }
+      .life-points > .panel-body {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto 1fr;
+      }
+
+      .life-points > .panel-body > .lp-toolbar:last-child {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: end;
+      }
+
+      #duelStatus, .lp-players { grid-column: 1 / -1; }
+      #duelStatus { grid-row: 2; }
+
+      .lp-players {
+        grid-row: 3;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .lp-player > .panel-body {
+        height: 100%;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        grid-template-areas:
+          "score keypad"
+          "quick keypad"
+          "amount keypad"
+          "result apply";
+        align-items: stretch;
+      }
+
+      .lp-player-score { grid-area: score; }
+      .lp-player-score h3 { margin-bottom: 0; font-size: 0.95rem; }
+      .lp-total { font-size: clamp(1.25rem, 3.5vw, 1.75rem); }
+      .lp-custom { display: contents; }
+      .lp-custom label { display: none; }
+      .lp-custom input { grid-area: amount; min-height: 34px; font-size: 16px; }
+      .lp-keypad { grid-area: keypad; }
+      .lp-apply { grid-area: apply; }
+      .lp-quick { grid-area: quick; }
+      .lp-result { grid-area: result; }
+      .lp-quick, .lp-result {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .lp-keypad, .lp-apply, .lp-actions, .lp-toolbar { gap: 4px; }
+
+      .life-points button {
+        min-height: 36px;
+        padding-inline: 3px;
+        font-size: 0.8rem;
+      }
+
+      .lp-keypad button { min-height: 42px; font-size: 1rem; }
+      .lp-keypad [data-clear] { font-size: 0.75rem; }
+
+      .lp-toolbar {
+        align-items: center;
+      }
+
+      .lp-toolbar select {
+        width: auto;
+        min-height: 34px;
+        padding-block: 0;
+      }
+
+      #duelStatus { margin: 0; font-size: 0.8rem; }
+    }
+
+    @media (orientation: portrait) and (max-width: 600px) {
+      .life-points > .panel-body {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto auto 1fr;
+      }
+
+      .life-points > .panel-body > .lp-toolbar:last-child {
+        grid-column: 1;
+        grid-row: 2;
+        justify-content: start;
+      }
+
+      #duelStatus { grid-row: 3; }
+      .lp-players {
+        grid-row: 4;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: 1fr;
+      }
+
+      .lp-total { font-size: 1.75rem; }
     }
 
   </style>
@@ -1013,6 +1131,7 @@
       <div class="panel-header">
         <h2 id="lifePointsTitle" tabindex="-1">Life Points</h2>
         <span class="pill" id="duelNumber"></span>
+        <button type="button" id="lpBack">Deck Workspace</button>
       </div>
       <div class="panel-body stack">
         <div class="lp-toolbar">
@@ -1035,9 +1154,11 @@
     <template id="lpPlayerTemplate">
       <section class="panel lp-player">
         <div class="panel-body stack">
-          <h3></h3>
-          <output class="lp-total"></output>
-          <div class="lp-actions">
+          <div class="lp-player-score">
+            <h3></h3>
+            <output class="lp-total"></output>
+          </div>
+          <div class="lp-actions lp-quick">
             <button type="button" data-change="-1000">−1,000</button>
             <button type="button" data-change="-500">−500</button>
             <button type="button" data-change="500">+500</button>
@@ -1045,7 +1166,7 @@
           </div>
           <form class="lp-custom">
             <label>Adjustment amount</label>
-            <input type="text" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="0" autocomplete="off" required>
+            <input type="text" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="Amount" autocomplete="off" required>
             <div class="lp-keypad" role="group" aria-label="Number keypad">
               <button type="button" data-digit="7">7</button>
               <button type="button" data-digit="8">8</button>
@@ -1065,7 +1186,7 @@
               <button class="primary" type="submit" value="1">+ Add</button>
             </div>
           </form>
-          <div class="lp-actions">
+          <div class="lp-actions lp-result">
             <button type="button" data-half>Halve LP</button>
             <button type="button" data-win>Record Win</button>
           </div>
@@ -1778,8 +1899,11 @@
         const skip = get("skipWorkspace");
         skip.href = opening ? "#lifePointsTitle" : "#deckWorkspace";
         skip.textContent = opening ? "Skip to Life Points" : "Skip to Deck Workspace";
-        (opening ? get("lifePointsTitle") : toggle).focus();
+        (opening ? get("lifePointsTitle") : toggle).focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
       });
+
+      get("lpBack").addEventListener("click", () => toggle.click());
 
       const players = names.map((name, index) => {
         const player = get("lpPlayerTemplate").content.firstElementChild.cloneNode(true);
